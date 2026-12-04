@@ -10,6 +10,11 @@ import urllib.request
 from . import config
 
 GPU_LOCK = os.environ.get("GPU_LOCK_FILE") or str(config.ROOT.parent / "gpu.lock")
+# Other lock files to respect (read only, never written), separated by ";". Set in .env, e.g. a lock another
+# program on the same PC takes while it uses the GPU.
+config.load_dotenv()
+EXTRA_LOCKS = [p for p in os.environ.get("EXTRA_GPU_LOCKS", "").split(";") if p.strip()]
+RELEASE_GAP = int(os.environ.get("GPU_RELEASE_GAP", "30"))   # seconds to leave the GPU free after a job
 # Other jobs that use the GPU. Seeing one of these running means wait, even without a lock file.
 GPU_JOBS = ("replay_eval", "train_", "ComfyUI", "main.py --listen")
 
@@ -110,6 +115,7 @@ def gpu_job(what, wait=True, poll=20):
     rec = {"plan": 3, "project": "inbox-assistant-demo", "job": what, "pid": os.getpid()}
     while True:
         holder, others = _lock_holder(), other_gpu_jobs()
+        others += [f"lock {p}" for p in EXTRA_LOCKS if os.path.exists(p)]
         if holder is None and os.path.exists(GPU_LOCK):
             os.remove(GPU_LOCK)            # stale: the process that took it is gone
         if not others:
@@ -130,9 +136,24 @@ def gpu_job(what, wait=True, poll=20):
     try:
         yield
     finally:
+        unload_models()
         try:
             info = json.load(open(GPU_LOCK, encoding="utf-8"))
             if info.get("pid") == os.getpid():
                 os.remove(GPU_LOCK)
+                time.sleep(RELEASE_GAP)   # let a waiting job take the GPU before this process asks again
         except (OSError, ValueError):
             pass
+
+
+def unload_models():
+    """Unload whatever this job left in Ollama (keep_alive 0), so the next user of the GPU starts clean."""
+    try:
+        with urllib.request.urlopen(config.OLLAMA_URL + "/api/ps", timeout=10) as r:
+            names = [m["name"] for m in json.load(r).get("models", [])]
+        for n in names:
+            req = urllib.request.Request(config.OLLAMA_URL + "/api/generate", headers={"Content-Type": "application/json"},
+                                         data=json.dumps({"model": n, "keep_alive": 0}).encode())
+            urllib.request.urlopen(req, timeout=60).read()
+    except OSError:
+        pass
