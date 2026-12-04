@@ -97,7 +97,7 @@ def _lock_holder():
 
 
 @contextlib.contextmanager
-def gpu_job(what, wait=True, poll=60):
+def gpu_job(what, wait=True, poll=20):
     """Hold the shared GPU lock for the length of a GPU job. Waits while someone else holds it."""
     if os.environ.get("SKIP_GPU_LOCK") == "1":
         yield

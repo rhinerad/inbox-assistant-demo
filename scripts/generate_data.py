@@ -12,6 +12,7 @@ import json
 import random
 import re
 import sys
+import time
 from collections import Counter
 from pathlib import Path
 
@@ -183,6 +184,9 @@ def cached(name, items, fn, key="id"):
     return done
 
 
+GAP = 45   # seconds with the GPU lock released between the two GPU turns
+
+
 def plan_rows(per_category, rng):
     rows = []
     for cat, seeds in S.SCENARIOS.items():
@@ -216,8 +220,11 @@ def main():
     rng = random.Random(config.SEED)
     rows = plan_rows(a.per_category, rng)
     print(f"{len(rows)} emails to write", flush=True)
+    # Two GPU turns: all the emails, then (after letting anyone waiting have the card) the checks and replies.
     with llm.gpu_job("plan 3: write sample emails"):
         emails = cached("emails", rows, write_email)
+    time.sleep(GAP)
+    with llm.gpu_job("plan 3: check-sort emails and write teacher replies"):
         for r in rows:
             r["email"] = emails[r["id"]]
 
