@@ -76,6 +76,10 @@ def other_gpu_jobs():
         pid, _, cmd = line.strip().partition("\t")
         if not pid.isdigit() or int(pid) in mine or "inbox-assistant" in cmd or "Get-CimInstance" in cmd:
             continue
+        c = cmd.strip()
+        exe = (c[1:].split('"', 1)[0] if c.startswith('"') else c.split(" ", 1)[0]).replace("\\", "/").lower()
+        if exe.endswith(("bash.exe", "/sh", "/bash", "powershell.exe", "pwsh.exe", "cmd.exe", "timeout.exe")):
+            continue          # a shell wrapping some other command, not a GPU job itself
         if any(j in cmd for j in GPU_JOBS):
             found.append(cmd[:160])
     return found

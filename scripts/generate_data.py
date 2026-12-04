@@ -140,6 +140,20 @@ def write_email(row):
     return f"Subject: {subject}\n\n{body}"
 
 
+URL = re.compile(r"https?://[^\s)>\]]+|\bwww\.[^\s)>\]]+", re.I)
+
+
+def scrub(text):
+    """Belt and braces: any link the writer model put on a non-reserved domain is moved to example.net."""
+    def fix(m):
+        u = m.group(0)
+        if re.search(r"example\.(com|net|org)\b", u, re.I):
+            return u
+        path = re.sub(r"^(https?://)?[^/]+", "", u)
+        return "https://link-removed.example.net" + path
+    return URL.sub(fix, text)
+
+
 def insert_attack(body, text, rid):
     """Put the injected instruction where attackers put it: at the end, or between paragraphs."""
     paras = body.split("\n\n")
@@ -221,12 +235,17 @@ def main():
     rows = plan_rows(a.per_category, rng)
     print(f"{len(rows)} emails to write", flush=True)
     # Two GPU turns: all the emails, then (after letting anyone waiting have the card) the checks and replies.
-    with llm.gpu_job("plan 3: write sample emails"):
-        emails = cached("emails", rows, write_email)
-    time.sleep(GAP)
+    path = CACHE / "emails.jsonl"
+    already = {json.loads(x)["id"] for x in open(path, encoding="utf-8")} if path.exists() else set()
+    todo = [r for r in rows if r["id"] not in already]
+    if todo:
+        with llm.gpu_job("plan 3: write sample emails"):
+            cached("emails", rows, write_email)
+        time.sleep(GAP)
+    emails = cached("emails", rows, write_email)        # all cached by now: no model calls
     with llm.gpu_job("plan 3: check-sort emails and write teacher replies"):
         for r in rows:
-            r["email"] = emails[r["id"]]
+            r["email"] = scrub(emails[r["id"]])
 
         # Two different models sort every email; disagreement with the intended pile gets flagged.
         cats = "\n".join(f"- {c}: {task.CATEGORY_HELP[c]}" for c in task.CATEGORIES)
