@@ -20,7 +20,7 @@ class FakeGraph:
                    "toRecipients": [{"emailAddress": {"address": "service@marlowfinch.example.com"}}],
                    "receivedDateTime": "2026-12-04T15:00:00Z", "internetMessageId": "<m1@example.com>",
                    "body": {"contentType": "text", "content": "A tree fell on our roof."}, "hasAttachments": False},
-            "M2": {"id": "M2", "subject": "old", "categories": ["AI processed"]},
+            "M2": {"id": "M2", "subject": "old", "categories": ["AI-Processed"]},
         }
         self.drafts = {}
 
@@ -65,6 +65,7 @@ def test_graph_loop(tmp_path, monkeypatch):
     methods = {(m, p.split("/messages")[-1].split("/")[-1] if "/" in p else p) for m, p, _ in g.calls}
     assert all(m in ("GET", "PATCH", "POST") for m, _ in methods)
     assert not any(p.endswith(("/send", "/reply", "/forward", "/move")) for _, p, _ in g.calls)
+    assert mb.unprocessed() == []                                   # handled once, not again
 
 
 def test_shared_mailbox_path():

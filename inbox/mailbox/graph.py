@@ -31,7 +31,7 @@ from .imap import Refused
 GRAPH = "https://graph.microsoft.com/v1.0"
 SCOPES = ["Mail.ReadWrite"]
 SHARED_SCOPES = ["Mail.ReadWrite.Shared"]
-PROCESSED = "AI processed"
+PROCESSED = "AI-Processed"   # same label the assistant adds on every mailbox
 
 _ID = r"[A-Za-z0-9_\-=%.]+"
 ALLOWED = [

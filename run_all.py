@@ -38,6 +38,7 @@ def steps():
          "results/judged-larger.jsonl"),
         ("live run on the test mail server", [PY, "scripts/live_run.py"], "results/live_run.json"),
         ("scoreboard, chart and site card", [PY, "scripts/scoreboard.py"], None),
+        ("README numbers", [PY, "scripts/write_readme.py"], None),
     ]
     return s
 
