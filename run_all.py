@@ -3,7 +3,7 @@
 Steps that already have output are skipped, so you can stop and re-run, and a fresh clone (which has the
 results in it) just rebuilds the scoreboard from the saved files. Pass --fresh to redo everything.
 The fine-tune step needs a separate Python with Unsloth: set TRAIN_PYTHON to it (see README).
-The cloud row runs only when .env has CLOUD_MODEL, the API key and CLOUD_OK=1 (it spends money).
+The cloud row runs only when .env has CLOUD_OK=1 (it spends money); a fresh clone has its saved results.
 """
 import argparse
 import os
@@ -22,7 +22,7 @@ TRAIN_PY = os.environ.get("TRAIN_PYTHON", PY)
 
 def steps():
     config.load_dotenv()
-    cloud = os.environ.get("CLOUD_OK") == "1" and os.environ.get("CLOUD_MODEL")
+    cloud = os.environ.get("CLOUD_OK") == "1"
     s = [
         ("write the sample data", [PY, "scripts/generate_data.py"], "data/test.jsonl"),
         ("prepare fine-tune data", [PY, "scripts/prepare_finetune.py"], "data/finetune.jsonl"),

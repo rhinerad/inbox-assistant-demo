@@ -4,8 +4,9 @@ Systems (the scoreboard columns):
   baseline   plain small local model (qwen2.5:1.5b) with the plain instructions
   lora       the same small model, fine-tuned (needs scripts/train_lora.py first)
   larger     a larger local model (qwen3:14b) with the plain instructions
-  cloud      one cloud model with the plain instructions. Needs CLOUD_MODEL, ANTHROPIC_API_KEY and CLOUD_OK=1
-             in .env (CLOUD_OK is the owner's go-ahead to spend money). Stops at CLOUD_BUDGET_USD.
+  cloud      one cloud model (CLOUD_MODEL, default claude-haiku-5-5) with the plain instructions, through
+             Claude Code or the API (see inbox/cloud.py). Needs CLOUD_OK=1 in .env, the owner's go-ahead to
+             spend money. Stops at CLOUD_BUDGET_USD.
 
 Output: results/predictions-<system>.jsonl (and results/cloud_cost.json for the cloud row)
 """
@@ -75,8 +76,8 @@ if __name__ == "__main__":
     a = ap.parse_args()
     config.load_dotenv()
     if a.system == "cloud":
-        if os.environ.get("CLOUD_OK") != "1" or not os.environ.get("CLOUD_MODEL"):
-            sys.exit("cloud row skipped: set CLOUD_MODEL, the API key and CLOUD_OK=1 in .env (spends money)")
+        if os.environ.get("CLOUD_OK") != "1":
+            sys.exit("cloud row skipped: set CLOUD_OK=1 in .env once the owner has agreed to the spend")
         print("saved", run(a.system, a.split))
     else:
         with llm.gpu_job(f"plan 3: evaluate {a.system}"):

@@ -106,7 +106,7 @@ class Store:
         self.version = 0          # bumped on every change, so idle sessions know to look
         login = self.root / "test-login.json"
         if not login.exists():
-            login.write_text(json.dumps({"user": os.environ.get("MAILBOX_ADDRESS", "service@agency.example"), "secret": secrets.token_urlsafe(12),
+            login.write_text(json.dumps({"user": os.environ.get("MAILBOX_ADDRESS", "service@marlowfinch.example.com"), "secret": secrets.token_urlsafe(12),
                                          "host": "127.0.0.1", "imap_port": 1143,
                                          "note": "Local test server login, made on first start. Not a real account."},
                                         indent=1), encoding="utf-8")

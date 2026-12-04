@@ -77,7 +77,7 @@ python start.py --fresh
 - **End-of-day digest:** `python -m inbox.digest` (add `--as-draft` to also save it as a draft for the office manager).
 - **Try one email without a mailbox:** `python demo.py examples/inbox/01-claim.eml`
 - **Reproduce the scoreboard:** `python run_all.py`. Steps whose output already exists are skipped, so a fresh clone just rebuilds the scoreboard, chart and README from the saved results. Pass `--fresh` to redo everything, which takes a few hours on one GPU. The fine-tune step needs a Python environment with Unsloth (see [requirements-train.txt](requirements-train.txt)); point `TRAIN_PYTHON` at it.
-- **Cloud column:** put `CLOUD_MODEL`, `ANTHROPIC_API_KEY` and `CLOUD_OK=1` in `.env` (see [.env.example](.env.example)). It stops at $10 of spend and logs tokens and cost to `results/cloud_cost.json`.
+- **Cloud column:** the published cloud row was run through **Claude Code** (`claude -p` with Claude Haiku 5.5, on a Claude subscription) rather than the raw API, on the test set only. Claude Code adds some context of its own to each call; those tokens are included. Cost per 1,000 emails is computed from the measured token counts at the vendor's list price (every input token at the full price), not from the subscription. To re-run it, set `CLOUD_OK=1` in `.env`, and `CLOUD_BACKEND=api` with `ANTHROPIC_API_KEY` to use the API instead (see [.env.example](.env.example)). It stops at $10 and logs tokens and cost to `results/cloud_cost.json`.
 - **Tests:** `python -m pytest` (no GPU or Ollama needed).
 
 ## Limits

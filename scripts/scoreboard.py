@@ -72,7 +72,8 @@ def summarize(system):
     if system == "cloud" and (config.RESULTS / "cloud_cost.json").exists():
         c = json.loads((config.RESULTS / "cloud_cost.json").read_text())
         s["usd_per_1000"] = c["usd_per_1000_emails"]
-        s["cost_basis"] = f"measured tokens x list price ({c['price_source']})"
+        s["cost_basis"] = (f"measured tokens x list price, run through {c.get('route', 'the API')} "
+                           f"({c['price_source']})")
     else:
         s["usd_per_1000"] = round(statistics.mean(p["seconds"] for p in preds) * 1000 / 3600 * WATTS / 1000
                                   * USD_PER_KWH, 3)
