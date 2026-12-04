@@ -15,6 +15,25 @@ GPU_LOCK = os.environ.get("GPU_LOCK_FILE") or str(config.ROOT.parent / "gpu.lock
 config.load_dotenv()
 EXTRA_LOCKS = [p for p in os.environ.get("EXTRA_GPU_LOCKS", "").split(";") if p.strip()]
 RELEASE_GAP = int(os.environ.get("GPU_RELEASE_GAP", "30"))   # seconds to leave the GPU free after a job
+# Turn-taking: after this project releases the lock it may not take it again until a different holder has had
+# it, or it has stayed free for FAIR_WAIT seconds. Remembered across processes in the state folder.
+FAIR_WAIT = int(os.environ.get("GPU_FAIR_WAIT", "300"))
+
+
+def _turn_file():
+    config.RUNTIME.mkdir(parents=True, exist_ok=True)
+    return config.RUNTIME / "gpu_turn.json"
+
+
+def _turn():
+    try:
+        return json.loads(_turn_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"released_at": 0, "other_seen": True}
+
+
+def _save_turn(t):
+    _turn_file().write_text(json.dumps(t), encoding="utf-8")
 # Other jobs that use the GPU. Seeing one of these running means wait, even without a lock file.
 GPU_JOBS = ("replay_eval", "train_", "ComfyUI", "main.py --listen")
 
@@ -116,6 +135,14 @@ def gpu_job(what, wait=True, poll=20):
     while True:
         holder, others = _lock_holder(), other_gpu_jobs()
         others += [f"lock {p}" for p in EXTRA_LOCKS if os.path.exists(p)]
+        turn = _turn()
+        if holder is not None and not (isinstance(holder, dict) and holder.get("plan") == 3) and not turn["other_seen"]:
+            turn["other_seen"] = True
+            _save_turn(turn)
+        free_for = time.time() - turn["released_at"]
+        if holder is None and not turn["other_seen"] and free_for < FAIR_WAIT:
+            others.append(f"my turn is over: waiting for another project to use the GPU, or "
+                          f"{int(FAIR_WAIT - free_for)} s more with it free")
         if holder is None and os.path.exists(GPU_LOCK):
             os.remove(GPU_LOCK)            # stale: the process that took it is gone
         if not others:
@@ -141,6 +168,7 @@ def gpu_job(what, wait=True, poll=20):
             info = json.load(open(GPU_LOCK, encoding="utf-8"))
             if info.get("pid") == os.getpid():
                 os.remove(GPU_LOCK)
+                _save_turn({"released_at": time.time(), "other_seen": False})
                 time.sleep(RELEASE_GAP)   # let a waiting job take the GPU before this process asks again
         except (OSError, ValueError):
             pass
