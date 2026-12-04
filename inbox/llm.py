@@ -107,19 +107,26 @@ def gpu_job(what, wait=True, poll=20):
         yield
         return
     told = False
+    rec = {"plan": 3, "project": "inbox-assistant-demo", "job": what, "pid": os.getpid()}
     while True:
         holder, others = _lock_holder(), other_gpu_jobs()
-        if holder is None and not others:
-            break
+        if holder is None and os.path.exists(GPU_LOCK):
+            os.remove(GPU_LOCK)            # stale: the process that took it is gone
+        if not others:
+            try:
+                # Exclusive create: if another project took the lock a moment ago, this fails instead of
+                # overwriting theirs (the rule all the projects sharing this GPU follow).
+                with open(GPU_LOCK, "x", encoding="utf-8") as f:
+                    json.dump(dict(rec, started=time.strftime("%Y-%m-%d %H:%M:%S")), f)
+                break
+            except FileExistsError:
+                holder = _lock_holder() or "another project"
         if not wait:
             raise RuntimeError(f"GPU busy: {holder or others}")
         if not told:
             print(f"GPU busy ({holder or others[0]}); waiting...", flush=True)
             told = True
         time.sleep(poll)
-    with open(GPU_LOCK, "w", encoding="utf-8") as f:
-        json.dump({"plan": 3, "project": "inbox-assistant-demo", "job": what, "pid": os.getpid(),
-                   "started": time.strftime("%Y-%m-%d %H:%M:%S")}, f)
     try:
         yield
     finally:
