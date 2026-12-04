@@ -1,0 +1,10 @@
+{
+  "base": "Qwen/Qwen2.5-1.5B-Instruct",
+  "examples": 217,
+  "epochs": 3,
+  "rank": 16,
+  "lr": 0.0002,
+  "train_loss": 0.3588047141120547,
+  "runtime_s": 144.0381,
+  "ollama_model": "inbox-assistant-lora"
+}

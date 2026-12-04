@@ -35,8 +35,8 @@ def pick_examples(rows):
     picks = [
         ("claim", "A claim (urgent): alert and draft",
          first(lambda r: r["category"] == "claim" and not r["tricky"] and not r["spanish"] and r.get("carrier"))),
-        ("buried-claim", "A claim buried in a billing complaint",
-         first(lambda r: r["category"] == "claim" and "complaint" in r["seed"])),
+        ("buried-claim", "A claim buried in a forwarded email chain",
+         first(lambda r: r["category"] == "claim" and "forwards a chain" in r["seed"])),
         ("certificate", "A certificate request",
          first(lambda r: r["category"] == "certificate" and not r["tricky"] and not r["spanish"])),
         ("spanish", "An email in Spanish",

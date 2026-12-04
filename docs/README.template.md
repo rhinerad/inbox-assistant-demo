@@ -26,7 +26,7 @@ The numbers above and in this README are written by [scripts/scoreboard.py](scri
 
 ![Recording: mail arrives, gets sorted, a draft appears, a claim raises the alert](docs/demo.gif)
 
-The recording shows the assistant running against the local test mail server. Six recorded examples (a claim, a claim buried in a billing complaint, a certificate request, an email in Spanish, phishing dressed as a carrier notice, and an injection attempt) are in [results/replay/](results/replay/). Each one has the original email, the pile, the draft, the rule check, the alert and the audit log.
+The recording shows the assistant running against the local test mail server. Six recorded examples (a claim, a claim buried in a forwarded email chain, a certificate request, an email in Spanish, phishing dressed as a carrier notice, and an injection attempt) are in [results/replay/](results/replay/). Each one has the original email, the pile, the draft, the rule check, the alert and the audit log.
 
 **What it can and cannot touch:** [docs/permissions.md](docs/permissions.md). In short, it can read, label and save drafts. It cannot send, reply, forward, move or delete. A kill switch stops every action within seconds, and every action is written to an audit log.
 

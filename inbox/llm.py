@@ -38,8 +38,12 @@ def _save_turn(t):
 GPU_JOBS = ("replay_eval", "train_", "ComfyUI", "main.py --listen")
 
 
+USED_MODELS = set()      # models this process has called, so unload_models() only unloads its own
+
+
 def chat(model, messages, temperature=0.0, num_predict=700, fmt=None, think=False, timeout=600):
     """One Ollama chat call. Returns (text, seconds)."""
+    USED_MODELS.add(model)
     body = {"model": model, "messages": messages, "stream": False, "think": think,
             "options": {"temperature": temperature, "num_predict": num_predict, "seed": config.SEED}}
     if fmt:
@@ -56,6 +60,7 @@ def dspy_lm(model, temperature=0.0, max_tokens=700):
     """A DSPy LM for an Ollama model. Thinking is off so every model answers the same way."""
     import dspy
 
+    USED_MODELS.add(model)
     return dspy.LM("ollama_chat/" + model, api_base=config.OLLAMA_URL, api_key="", temperature=temperature,
                    max_tokens=max_tokens, cache=False, think=False)
 
@@ -177,10 +182,13 @@ def gpu_job(what, wait=True, poll=20):
 
 
 def unload_models():
-    """Unload whatever this job left in Ollama (keep_alive 0), so the next user of the GPU starts clean."""
+    """Unload the models this job used (keep_alive 0), so the next user of the GPU starts clean.
+    Models another project loaded are left alone."""
     try:
         with urllib.request.urlopen(config.OLLAMA_URL + "/api/ps", timeout=10) as r:
-            names = [m["name"] for m in json.load(r).get("models", [])]
+            loaded = [m["name"] for m in json.load(r).get("models", [])]
+        mine = USED_MODELS | {m + ":latest" for m in USED_MODELS}
+        names = [n for n in loaded if n in mine]
         for n in names:
             req = urllib.request.Request(config.OLLAMA_URL + "/api/generate", headers={"Content-Type": "application/json"},
                                          data=json.dumps({"model": n, "keep_alive": 0}).encode())
