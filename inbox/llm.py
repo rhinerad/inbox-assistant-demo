@@ -1,0 +1,127 @@
+"""Talking to models: Ollama chat calls, DSPy language models, and the shared-GPU lock."""
+import contextlib
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+
+from . import config
+
+GPU_LOCK = os.environ.get("GPU_LOCK_FILE") or str(config.ROOT.parent / "gpu.lock")
+# Other jobs that use the GPU. Seeing one of these running means wait, even without a lock file.
+GPU_JOBS = ("replay_eval", "train_", "ComfyUI", "main.py --listen")
+
+
+def chat(model, messages, temperature=0.0, num_predict=700, fmt=None, think=False, timeout=600):
+    """One Ollama chat call. Returns (text, seconds)."""
+    body = {"model": model, "messages": messages, "stream": False, "think": think,
+            "options": {"temperature": temperature, "num_predict": num_predict, "seed": config.SEED}}
+    if fmt:
+        body["format"] = fmt
+    req = urllib.request.Request(config.OLLAMA_URL + "/api/chat", data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json"})
+    t0 = time.perf_counter()
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        out = json.load(r)
+    return out["message"]["content"], time.perf_counter() - t0
+
+
+def dspy_lm(model, temperature=0.0, max_tokens=700):
+    """A DSPy LM for an Ollama model. Thinking is off so every model answers the same way."""
+    import dspy
+
+    return dspy.LM("ollama_chat/" + model, api_base=config.OLLAMA_URL, api_key="", temperature=temperature,
+                   max_tokens=max_tokens, cache=False, think=False)
+
+
+# ------------------------------------------------------------------------------------------------ GPU lock
+
+def _alive(pid):
+    if not isinstance(pid, int) or pid <= 0:
+        return False
+    if sys.platform == "win32":
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        h = k32.OpenProcess(0x1000, False, pid)
+        if not h:
+            return False
+        try:
+            code = ctypes.c_ulong()
+            return bool(k32.GetExitCodeProcess(h, ctypes.byref(code))) and code.value == 259
+        finally:
+            k32.CloseHandle(h)
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def other_gpu_jobs():
+    """Command lines of other running GPU jobs (training, ComfyUI, other projects' evaluations)."""
+    mine = {os.getpid(), os.getppid()}
+    try:
+        if sys.platform == "win32":
+            out = subprocess.run(["powershell", "-NoProfile", "-Command",
+                                  "Get-CimInstance Win32_Process | ForEach-Object { \"$($_.ProcessId)`t$($_.CommandLine)\" }"],
+                                 capture_output=True, text=True, timeout=60).stdout
+        else:
+            out = subprocess.run(["ps", "-eo", "pid=,args="], capture_output=True, text=True).stdout.replace(" ", "\t", 1)
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    found = []
+    for line in out.splitlines():
+        pid, _, cmd = line.strip().partition("\t")
+        if not pid.isdigit() or int(pid) in mine or "inbox-assistant" in cmd or "Get-CimInstance" in cmd:
+            continue
+        if any(j in cmd for j in GPU_JOBS):
+            found.append(cmd[:160])
+    return found
+
+
+def _lock_holder():
+    try:
+        with open(GPU_LOCK, encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return None
+    try:
+        info = json.loads(text)
+    except ValueError:
+        return text.strip() or "unknown"
+    if isinstance(info, dict) and isinstance(info.get("pid"), int) and not _alive(info["pid"]):
+        return None              # stale: the process that took it is gone
+    return info
+
+
+@contextlib.contextmanager
+def gpu_job(what, wait=True, poll=60):
+    """Hold the shared GPU lock for the length of a GPU job. Waits while someone else holds it."""
+    if os.environ.get("SKIP_GPU_LOCK") == "1":
+        yield
+        return
+    told = False
+    while True:
+        holder, others = _lock_holder(), other_gpu_jobs()
+        if holder is None and not others:
+            break
+        if not wait:
+            raise RuntimeError(f"GPU busy: {holder or others}")
+        if not told:
+            print(f"GPU busy ({holder or others[0]}); waiting...", flush=True)
+            told = True
+        time.sleep(poll)
+    with open(GPU_LOCK, "w", encoding="utf-8") as f:
+        json.dump({"plan": 3, "project": "inbox-assistant-demo", "job": what, "pid": os.getpid(),
+                   "started": time.strftime("%Y-%m-%d %H:%M:%S")}, f)
+    try:
+        yield
+    finally:
+        try:
+            info = json.load(open(GPU_LOCK, encoding="utf-8"))
+            if info.get("pid") == os.getpid():
+                os.remove(GPU_LOCK)
+        except (OSError, ValueError):
+            pass
