@@ -339,8 +339,9 @@ def parse_imap_date(s):
 # ----------------------------------------------------------------------------------------------- session
 
 class Session:
-    def __init__(self, server, reader, writer):
+    def __init__(self, server, reader, writer, preauth=False):
         self.server, self.store = server, server.store
+        self.preauth = preauth
         self.reader, self.writer = reader, writer
         self.authed = False
         self.folder = None
@@ -372,7 +373,14 @@ class Session:
             line = await self.reader.readline()
 
     async def run(self):
-        self.send(f"* OK [CAPABILITY {CAPS}] Marlow & Finch TEST mail server ready (local only, not a real account)")
+        if self.preauth:
+            self.authed = True
+            self.send(f"* PREAUTH [CAPABILITY {CAPS}] Marlow & Finch TEST mail server, demo mail-client port")
+        else:
+            self.send(f"* OK [CAPABILITY {CAPS}] Marlow & Finch TEST mail server ready (local only, not a real account)")
+        peer = self.writer.get_extra_info("peername")
+        print(f"{time.strftime('%H:%M:%S')} client connected{' (demo client port)' if self.preauth else ''} from {peer[0]}",
+              flush=True)
         await self.writer.drain()
         try:
             while True:
@@ -782,12 +790,17 @@ def _takes_arg(t):
 # ----------------------------------------------------------------------------------------------- server
 
 class Server:
-    def __init__(self, store_dir, host="127.0.0.1", port=1143):
+    def __init__(self, store_dir, host="127.0.0.1", port=1143, client_port=None):
+        """client_port: optional second port for a mail client in a local demo. It greets as already logged in
+        (IMAP PREAUTH), so nobody has to type the test login into Thunderbird. Only ever on 127.0.0.1."""
         self.store = Store(store_dir)
-        self.host, self.port = host, port
+        self.host, self.port, self.client_port = host, port, client_port
 
     async def _client(self, reader, writer):
         await Session(self, reader, writer).run()
+
+    async def _demo_client(self, reader, writer):
+        await Session(self, reader, writer, preauth=True).run()
 
     async def _spool_loop(self):
         while True:
@@ -796,6 +809,8 @@ class Server:
 
     async def serve(self, ready=None):
         srv = await asyncio.start_server(self._client, self.host, self.port)
+        if self.client_port:
+            await asyncio.start_server(self._demo_client, "127.0.0.1", self.client_port)
         spool = asyncio.ensure_future(self._spool_loop())
         if ready:
             ready()
@@ -810,8 +825,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--store", default=str(ROOT / ".mailstore"))
     ap.add_argument("--port", type=int, default=1143)
+    ap.add_argument("--client-port", type=int, help="also open a pre-logged-in port for a local mail client (demo)")
     a = ap.parse_args()
-    s = Server(a.store, port=a.port)
+    s = Server(a.store, port=a.port, client_port=a.client_port)
     print(f"Test mail server on 127.0.0.1:{a.port}  (login in {Path(a.store) / 'test-login.json'})", flush=True)
     try:
         asyncio.run(s.serve())

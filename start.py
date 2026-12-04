@@ -6,7 +6,7 @@
   python start.py --no-demo  start everything but deliver nothing (deliver mail yourself with testserver/deliver.py)
 
 Open http://127.0.0.1:8025 to watch, or point a mail client (Thunderbird) at the test server: IMAP, 127.0.0.1,
-port 1143, no encryption, normal password; the login is in .mailstore/test-login.json. Ctrl+C stops it all.
+port 1144, no encryption (that port is already logged in, for local demos only). Ctrl+C stops it all.
 """
 import argparse
 import json
@@ -55,6 +55,8 @@ def main():
     ap.add_argument("--model")
     ap.add_argument("--port", type=int, default=1143)
     ap.add_argument("--web-port", type=int, default=8025)
+    ap.add_argument("--client-port", type=int, default=1144,
+                    help="pre-logged-in port for a local mail client such as Thunderbird (0 to turn off)")
     ap.add_argument("--stop-after", type=int, help="exit after handling this many emails (for tests)")
     a = ap.parse_args()
     if a.fresh:
@@ -62,7 +64,8 @@ def main():
         shutil.rmtree(config.RUNTIME, ignore_errors=True)
 
     server = subprocess.Popen([sys.executable, "-m", "testserver.imap_server", "--store", str(STORE),
-                               "--port", str(a.port)], cwd=ROOT)
+                               "--port", str(a.port)] + (["--client-port", str(a.client_port)] if a.client_port else []),
+                              cwd=ROOT)
     try:
         wait_port(a.port)
         login = json.loads((STORE / "test-login.json").read_text(encoding="utf-8"))
@@ -72,6 +75,7 @@ def main():
         model = pick_local_model(a.model)
         brain = OllamaBrain(model)
         print(f"\nTest mail server: 127.0.0.1:{a.port} (login in .mailstore/test-login.json)\n"
+              f"Mail client port: 127.0.0.1:{a.client_port} (IMAP, no encryption, already logged in; local demo only)\n"
               f"Status page:      http://127.0.0.1:{a.web_port}\n"
               f"Model:            {model} (local, through Ollama)\n"
               f"Draft-only: the assistant can read, label and save drafts. It cannot send, forward or delete.\n"

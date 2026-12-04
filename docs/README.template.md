@@ -71,7 +71,7 @@ ollama pull qwen2.5:1.5b
 python start.py --fresh
 ```
 
-`start.py` starts the local test mail server, the assistant and a status page at http://127.0.0.1:8025, then drops the sample emails in `examples/inbox/` into the inbox one at a time. To watch in a mail client, add an IMAP account in Thunderbird: server 127.0.0.1, port 1143, no encryption, normal password. The login is created on first start in `.mailstore/test-login.json`. The assistant uses the fine-tuned model if you have built it (`python run_all.py --fresh`), otherwise the plain small model.
+`start.py` starts the local test mail server, the assistant and a status page at http://127.0.0.1:8025, then drops the sample emails in `examples/inbox/` into the inbox one at a time. To watch in a mail client, add an IMAP account in Thunderbird: server 127.0.0.1, port 1144, no encryption. That port is already logged in, for local demos only; the assistant itself logs in on port 1143 with the login created on first start in `.mailstore/test-login.json`. The assistant uses the fine-tuned model if you have built it (`python run_all.py --fresh`), otherwise the plain small model.
 
 - **Stop everything:** `python -m inbox.killswitch on` (or the button on the status page); `off` to resume.
 - **End-of-day digest:** `python -m inbox.digest` (add `--as-draft` to also save it as a draft for the office manager).
