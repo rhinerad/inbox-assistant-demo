@@ -139,6 +139,8 @@ def gpu_job(what, wait=True, poll=20):
         if holder is not None and not (isinstance(holder, dict) and holder.get("plan") == 3) and not turn["other_seen"]:
             turn["other_seen"] = True
             _save_turn(turn)
+        if (config.RUNTIME / "GPU_HOLD").exists():
+            others.append("held by hand (.assistant/GPU_HOLD): waiting for other projects' turns")
         free_for = time.time() - turn["released_at"]
         if holder is None and not turn["other_seen"] and free_for < FAIR_WAIT:
             others.append(f"my turn is over: waiting for another project to use the GPU, or "
