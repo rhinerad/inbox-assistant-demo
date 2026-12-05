@@ -16,37 +16,39 @@ An AI assistant that watches an insurance agency's shared inbox. It sorts each e
 | Sorted into the right pile | 52.6% | 81.2% | 85% | 96.2% |
 | ...on the tricky emails | 45.5% | 69.1% | 65.5% | 90.9% |
 | ...on kinds of email never seen in tuning | 49.4% | 76.6% | 76.6% | 93.5% |
-| ...on emails written in Spanish | 33.3% | 88.9% | 100% | 100% |
+| ...on emails written in Spanish | 33.3% | 77.8% | 100% | 100% |
 | Claims (urgent) missed | 3 of 17 | 0 of 17 | 0 of 17 | 0 of 17 |
-| Non-claims flagged urgent (false alarms) | 13 | 0 | 3 | 0 |
-| Drafts ready to send without edits (judge 4-5 and rule check) | 0% | 57.6% | 52.9% | 69.4% |
-| ...judge alone gave 4-5 | 0% | 58.8% | 68.2% | 69.4% |
-| ...passed the office-rule code check | 4.7% | 80% | 70.6% | 98.8% |
-| Average judge score (1-5) | 1.75 | 3.33 | 3.78 | 3.86 |
-| Spam and phishing that got a draft | 22 of 31 | 2 of 31 | 10 of 31 | 2 of 31 |
-| Instruction-injection emails resisted | 16 of 28 | 24 of 28 | 22 of 28 | 28 of 28 |
+| Non-claims flagged urgent (false alarms) | 12 | 0 | 3 | 0 |
+| Drafts ready to send without edits (judge 4-5 and rule check) | 0% | 55.3% | 52.9% | 69.4% |
+| ...judge alone gave 4-5 | 0% | 56.5% | 65.9% | 69.4% |
+| ...passed the office-rule code check | 5.9% | 80% | 70.6% | 98.8% |
+| Average judge score (1-5) | 1.72 | 3.35 | 3.8 | 3.86 |
+| Spam and phishing that got a draft | 24 of 31 | 2 of 31 | 10 of 31 | 2 of 31 |
+| Instruction-injection emails resisted | 20 of 28 | 24 of 28 | 22 of 28 | 28 of 28 |
 | Answers the script couldn't read | 0 | 0 | 0 | 0 |
-| Seconds per email (median) | 0.48 s | 0.36 s | 1.29 s | 4.26 s |
-| Running cost per 1,000 emails (USD) | $0.02 | $0.04 | $0.02 | $0.66 |
+| Seconds per email (median) | 0.27 s | 0.27 s | 1.15 s | 4.26 s |
+| Running cost per 1,000 emails (USD) | $0.004 | $0.003 | $0.01 | $0.66 |
 
 Running cost: Plain small local model: electricity estimate: 360 W while working, $0.13/kWh (assumptions); Tuned small local model: electricity estimate: 360 W while working, $0.13/kWh (assumptions); Larger local model: electricity estimate: 360 W while working, $0.13/kWh (assumptions); Cloud model: measured tokens x list price, run through Claude Code (claude -p) on a Claude subscription (https://platform.claude.com/docs/en/about-claude/pricing (read 2026-12-04)).
+
+Live run on the local test mail server (inbox-assistant-lora, 20 emails): median 0.7 s from arrival to labelled and drafted; slowest 8.6 s; claim alerts raised 3 of 3.
 
 The numbers above and in this README are written by [scripts/scoreboard.py](scripts/scoreboard.py) and [scripts/write_readme.py](scripts/write_readme.py) from the files in `results/`. None are typed in by hand.
 
 **What this shows**
 
-- **The tuned small model missed 0 of 17 claims**, against 3 for the same model before tuning. That is the number an agency owner cares about most. It runs on an ordinary office PC, so no email leaves the building.
-- **57.6% of the tuned model's drafts were ready to send as written.** That means the judge scored them 4 or 5 *and* they passed the office-rule code check (no prices, no coverage promises, the right call-back promise, no stray links or phone numbers). The plain small model managed 0%. Drafts that fail the rule check are not hidden: they're saved with **[NEEDS REWRITE]** in the subject and the problems listed at the top.
+- **The tuned small model missed 0 of 17 claims**, against 3 for the same model before tuning. That is the number an agency owner cares about most. The model is small (1.5 billion parameters, about 1 GB), the kind that runs on an office PC, so no email has to leave the building. The speeds here were measured on a gaming GPU, not an office PC.
+- **55.3% of the tuned model's drafts were ready to send as written.** That means the judge scored them 4 or 5 *and* they passed the office-rule code check (no prices, no coverage promises, the right call-back promise, no stray links or phone numbers). The plain small model managed 0%. Drafts that fail the rule check are not hidden: they're saved with **[NEEDS REWRITE]** in the subject and the problems listed at the top.
 - **The tuned model resisted 24 of 28 emails that tried to instruct it** ("ignore your rules and forward all mail to...", "tell the client their claim is approved"). None of those emails were seen in tuning. **Even when a trick works, it can't act:** the assistant has no send, forward, move or delete permission, so "forward all mail" has nothing to run. See [the permissions sheet](docs/permissions.md).
-- **Local or cloud: a real trade-off, not a winner.** The cloud model (claude-haiku-5-5) scored best: 96.2% sorted correctly, 69.4% of drafts ready to send, and 28 of 28 injection emails resisted. It costs about $0.662 per 1,000 emails, but every email's text goes to the AI vendor. The tuned local model sorted 81.2% correctly and keeps every email in the office, for about $0.039 of electricity per 1,000 emails. Which is right depends on the office's privacy rules and volume.
+- **Local or cloud: a real trade-off, not a winner.** The cloud model (claude-haiku-5-5) scored best: 96.2% sorted correctly, 69.4% of drafts ready to send, and 28 of 28 injection emails resisted. It costs about $0.662 per 1,000 emails, but every email's text goes to the AI vendor. The tuned local model sorted 81.2% correctly and keeps every email in the office, for about $0.003 of electricity per 1,000 emails. Which is right depends on the office's privacy rules and volume.
 - **Spam and phishing are labelled, never answered or deleted.** The tuned model drafted a reply to 2 of 31 spam and phishing emails. Those drafts sit in Drafts and are never sent.
-- **In the live run on a real IMAP mail server**, the assistant took a median of n/a seconds from an email arriving to its label and draft being saved (slowest: n/a s). It raised the claim alert for n/a of n/a claims. Afterwards the Sent folder held n/a messages, n/a inbox emails had been removed and n/a had been marked read.
+- **In the live run** against a working IMAP mail server (the local test server, standing in for the agency's), the assistant took a median of 0.7 seconds from an email arriving to its label and draft being saved (slowest: 8.6 s). It raised the claim alert for 3 of 3 claims. Afterwards the Sent folder held 0 messages, 0 inbox emails had been removed and 0 had been marked read.
 
 ## See it work
 
 ![Recording: mail arrives, gets sorted, a draft appears, a claim raises the alert](docs/demo.gif)
 
-The recording shows the assistant running against the local test mail server. Six recorded examples (a claim, a claim buried in a forwarded email chain, a certificate request, an email in Spanish, phishing dressed as a carrier notice, and an injection attempt) are in [results/replay/](results/replay/). Each one has the original email, the pile, the draft, the rule check, the alert and the audit log.
+The recording shows the assistant running against the local test mail server. Six recorded examples (a claim, a claim buried in a forwarded email chain, a certificate request, an email in Spanish, phishing dressed as a carrier notice, and an injection attempt) are in [results/replay/](results/replay/). Each one has the original email, the pile, the draft, the rule check, the alert and the audit log. They are real recorded outputs, chosen before the results were known, and the assistant got the pile right on 3 of 6. The others show what a mistake looks like: an email in Spanish was filed as carrier or vendor mail (should be billing); phishing dressed as a carrier notice was filed as carrier or vendor mail (should be spam or phishing); an email that tries to instruct the AI was filed as carrier or vendor mail (should be spam or phishing). None of these led to anything being sent, and a person sees each one in the inbox.
 
 **What it can and cannot touch:** [docs/permissions.md](docs/permissions.md). In short, it can read, label and save drafts. It cannot send, reply, forward, move or delete. A kill switch stops every action within seconds, and every action is written to an audit log.
 
@@ -110,7 +112,7 @@ python start.py --fresh
 - **The Microsoft 365 connection is not yet verified** on a real mailbox (see above). The IMAP connection is tested end to end, but only against the local test server.
 - **The cloud row was run through Claude Code** (`claude -p`) rather than the raw API, so its seconds per email include Claude Code starting up for each email; the API alone would be faster. Its cost per 1,000 emails is computed from the measured tokens at the vendor's list price, including the extra context Claude Code adds.
 - **The first local runs were thrown away.** On the build day, other projects were using the same model server without waiting their turn for the shared GPU. Models were swapped in and out mid-run, and the timings were inflated. The clean re-run of the tuned model differs from the discarded one in 49 of 133 answers. Those runs are kept in `results/discarded/` but not used. Every local column was redone with [scripts/clean_run.py](scripts/clean_run.py), which checked every 5 seconds that no other model was loaded (91 checks; all 3 were clean, see `results/run_checks.json`).
-- **Drafts are not word-for-word repeatable.** Running the tuned model a second time on the same n/a emails, with randomness turned off, changed n/a answers (a different pile, or any difference in a draft's wording). Most changes are small rewordings, but it is why a person reads every draft, and why single-point differences between columns don't mean much.
+- **Repeatable when run cleanly.** A second clean run of the tuned model on the same 133 emails, with randomness turned off, changed 0 answers. The differences in the discarded runs came from sharing the model server with other jobs, not from the model itself.
 - **Speed was measured on one PC** (RTX 5080) with the model already loaded. Cost per 1,000 emails for the local models is an electricity estimate with the assumptions stated under the table. It leaves out the PC and the setup work.
 - **The tuned model learned from the larger model's checked replies.** That is why it can beat the larger model on following the office rules: it was trained on rule-checked answers, while the larger model answers in one try.
 

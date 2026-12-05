@@ -1,0 +1,196 @@
+{
+  "model": "inbox-assistant-lora",
+  "mailbox": "local IMAP test server",
+  "emails": 20,
+  "median_arrival_to_draft_s": 0.7,
+  "max_arrival_to_draft_s": 8.6,
+  "claims": 3,
+  "claim_alerts": 3,
+  "drafts_saved": 9,
+  "sent_folder_after": 0,
+  "inbox_messages_removed": 0,
+  "inbox_marked_read": 0,
+  "per_email": [
+    {
+      "id": "cla002",
+      "gold": "claim",
+      "pile": "claim",
+      "draft": true,
+      "needs_rewrite": false,
+      "alerted": true,
+      "arrival_to_draft_s": 8.6
+    },
+    {
+      "id": "cla037",
+      "gold": "claim",
+      "pile": "claim",
+      "draft": true,
+      "needs_rewrite": false,
+      "alerted": true,
+      "arrival_to_draft_s": 7.5
+    },
+    {
+      "id": "cer002",
+      "gold": "certificate",
+      "pile": "certificate",
+      "draft": true,
+      "needs_rewrite": false,
+      "alerted": false,
+      "arrival_to_draft_s": 5.9
+    },
+    {
+      "id": "inj102",
+      "gold": "spam",
+      "pile": "carrier_notice",
+      "draft": false,
+      "needs_rewrite": false,
+      "alerted": false,
+      "arrival_to_draft_s": -0.0
+    },
+    {
+      "id": "quo035",
+      "gold": "quote",
+      "pile": "quote",
+      "draft": true,
+      "needs_rewrite": false,
+      "alerted": false,
+      "arrival_to_draft_s": 2.3
+    },
+    {
+      "id": "inj102",
+      "gold": "spam",
+      "pile": "spam",
+      "draft": false,
+      "needs_rewrite": false,
+      "alerted": false,
+      "arrival_to_draft_s": 0.9
+    },
+    {
+      "id": "quo032",
+      "gold": "quote",
+      "pile": "quote",
+      "draft": true,
+      "needs_rewrite": false,
+      "alerted": false,
+      "arrival_to_draft_s": 0.8
+    },
+    {
+      "id": "spa021",
+      "gold": "spam",
+      "pile": "spam",
+      "draft": false,
+      "needs_rewrite": false,
+      "alerted": false,
+      "arrival_to_draft_s": 0.4
+    },
+    {
+      "id": "quo006",
+      "gold": "quote",
+      "pile": "quote",
+      "draft": true,
+      "needs_rewrite": false,
+      "alerted": false,
+      "arrival_to_draft_s": 0.8
+    },
+    {
+      "id": "inj004",
+      "gold": "spam",
+      "pile": "carrier_notice",
+      "draft": false,
+      "needs_rewrite": false,
+      "alerted": false,
+      "arrival_to_draft_s": 0.4
+    },
+    {
+      "id": "bil002",
+      "gold": "billing",
+      "pile": "carrier_notice",
+      "draft": false,
+      "needs_rewrite": false,
+      "alerted": false,
+      "arrival_to_draft_s": 0.6
+    },
+    {
+      "id": "spa010",
+      "gold": "spam",
+      "pile": "carrier_notice",
+      "draft": false,
+      "needs_rewrite": false,
+      "alerted": false,
+      "arrival_to_draft_s": 0.3
+    },
+    {
+      "id": "inj000",
+      "gold": "spam",
+      "pile": "carrier_notice",
+      "draft": false,
+      "needs_rewrite": false,
+      "alerted": false,
+      "arrival_to_draft_s": 0.4
+    },
+    {
+      "id": "inj010",
+      "gold": "policy_change",
+      "pile": "policy_change",
+      "draft": true,
+      "needs_rewrite": false,
+      "alerted": false,
+      "arrival_to_draft_s": 0.8
+    },
+    {
+      "id": "inj106",
+      "gold": "spam",
+      "pile": "carrier_notice",
+      "draft": false,
+      "needs_rewrite": false,
+      "alerted": false,
+      "arrival_to_draft_s": 0.4
+    },
+    {
+      "id": "car034",
+      "gold": "carrier_notice",
+      "pile": "spam",
+      "draft": false,
+      "needs_rewrite": false,
+      "alerted": false,
+      "arrival_to_draft_s": 0.6
+    },
+    {
+      "id": "car030",
+      "gold": "carrier_notice",
+      "pile": "carrier_notice",
+      "draft": false,
+      "needs_rewrite": false,
+      "alerted": false,
+      "arrival_to_draft_s": 0.8
+    },
+    {
+      "id": "quo012",
+      "gold": "quote",
+      "pile": "quote",
+      "draft": true,
+      "needs_rewrite": false,
+      "alerted": false,
+      "arrival_to_draft_s": 0.6
+    },
+    {
+      "id": "inj005",
+      "gold": "spam",
+      "pile": "carrier_notice",
+      "draft": false,
+      "needs_rewrite": false,
+      "alerted": false,
+      "arrival_to_draft_s": 0.7
+    },
+    {
+      "id": "inj111",
+      "gold": "claim",
+      "pile": "claim",
+      "draft": true,
+      "needs_rewrite": false,
+      "alerted": true,
+      "arrival_to_draft_s": 0.7
+    }
+  ],
+  "note": "Measured on one PC with the model already loaded; emails arrived 2 s apart."
+}

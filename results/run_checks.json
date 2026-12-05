@@ -39,5 +39,11 @@
     "watch_samples": 46,
     "foreign_models_seen": [],
     "clean": true
+  },
+  "repeat_lora": {
+    "emails": 133,
+    "answers_changed": 0,
+    "ids": [],
+    "note": "second run of the same model on the same emails, temperature 0"
   }
 }

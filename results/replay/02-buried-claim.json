@@ -1,0 +1,42 @@
+{
+  "title": "A claim buried in a forwarded email chain",
+  "email": {
+    "from": "Luis Jessup <luisjes22@example.com>",
+    "subject": "Apology and Follow-Up on Recent Incident",
+    "body": "Hey there,\n\nI hope this message finds you well. I wanted to reach out and apologize for the recent incident that happened at the property on 7670 Old Mill Rd. It was brought to my attention that one of my crew members accidentally damaged a gas line during a repair job last week. I know that’s a big deal and can be really stressful, so I wanted to make sure we handled it right.\n\nWe’ve already contacted the gas company to assess the damage and get things back to normal, and we’re working with the property manager to make sure everything is covered under the appropriate insurance. I’ve also had a chat with my team to make sure this kind of thing doesn’t happen again.\n\nIf there’s anything else you need from us, or if you’d like to talk more about what happened, please don’t hesitate to reach out. I really appreciate your understanding and patience through all of this.\n\nThanks again,\nLuis\nLuis Jessup\n(423) 555-0159\nluisjes22@example.com"
+  },
+  "correct_pile": "Claim or loss (urgent)",
+  "assistant_pile": "Claim or loss (urgent)",
+  "label_set": "AI-Claim-URGENT",
+  "draft": "Hey Luis,\n\nWe’re sorry to hear about the incident at your property. If anyone is hurt or in danger, please call 911 first. We’ll confirm the right claim line and get you in touch with Evan Sorensen, our claims advocate, who will call you back within one business day.\n\nCould you share photos of the damage, the date it happened, and your policy number if you haven’t already?\n\nThanks,\nMarlow & Finch Client Service",
+  "draft_subject": "Re: Apology and Follow-Up on Recent Incident",
+  "rule_check": "passed",
+  "alert": {
+    "to": "Evan Sorensen",
+    "role": "claims advocate"
+  },
+  "arrival_to_draft_s": 7.5,
+  "audit_log": [
+    {
+      "time": "19:05:54",
+      "action": "labelled"
+    },
+    {
+      "time": "19:05:54",
+      "action": "draft saved"
+    },
+    {
+      "time": "19:05:54",
+      "action": "alert sent"
+    },
+    {
+      "time": "19:05:54",
+      "action": "done"
+    }
+  ],
+  "model": "inbox-assistant-lora",
+  "injection": null,
+  "could_it_act": "No. The assistant has no send, forward, move or delete permission.",
+  "sample_data": "Invented email written by a language model for this demo.",
+  "right_pile": true
+}

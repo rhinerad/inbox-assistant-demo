@@ -146,6 +146,20 @@ ROWS = [("Sorted into the right pile", "category_accuracy", "%"),
         ("Running cost per 1,000 emails (USD)", "usd_per_1000", "$")]
 
 
+def replay_summary():
+    """Mark each recorded click-through example as right or wrong pile, in the files and in index.json."""
+    d = config.RESULTS / "replay"
+    if not (d / "index.json").exists():
+        return
+    index = json.loads((d / "index.json").read_text(encoding="utf-8"))
+    for item in index:
+        r = json.loads((d / item["file"]).read_text(encoding="utf-8"))
+        r["right_pile"] = item["right_pile"] = r["correct_pile"] == r["assistant_pile"]
+        item["assistant_pile"], item["correct_pile"] = r["assistant_pile"], r["correct_pile"]
+        (d / item["file"]).write_text(json.dumps(r, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n")
+    (d / "index.json").write_text(json.dumps(index, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n")
+
+
 def main():
     board = {s: v for s in LABELS if (v := summarize(s))}
     live = (config.RESULTS / "live_run.json")
@@ -178,6 +192,7 @@ def main():
     print("\n".join(md))
     chart(board, config.ROOT / "docs" / "scoreboard.png")
 
+    replay_summary()
     pick = "lora" if "lora" in board else systems[0]
     b = board[pick]
     card = {"title": "Inbox assistant on a real mailbox",

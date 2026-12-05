@@ -45,6 +45,13 @@ def values():
                                     f"{', '.join(k for k in runs if k not in clean)}")
         v["checks_samples"] = sum(c.get("watch_samples", 0) for c in runs.values())
     v["checks"] = checks
+    idx = config.RESULTS / "replay" / "index.json"
+    if idx.exists():
+        items = json.loads(idx.read_text(encoding="utf-8"))
+        wrong = [i for i in items if not i.get("right_pile")]
+        v["replay"] = {"n": len(items), "right": len(items) - len(wrong),
+                       "wrong_list": "; ".join(f"{low(i['title'])} was filed as {low(i['assistant_pile'])} "
+                                               f"(should be {low(i['correct_pile'])})" for i in wrong) or "none"}
     old_p, new_p = config.RESULTS / "discarded" / "predictions-lora.jsonl", config.RESULTS / "predictions-lora.jsonl"
     if old_p.exists() and new_p.exists():
         old = {json.loads(x)["id"]: json.loads(x) for x in open(old_p, encoding="utf-8")}
@@ -52,6 +59,10 @@ def values():
         v["discarded"] = {"emails": len(new), "lora_changed": sum(
             (p["pred"], p["reply"]) != (old[p["id"]]["pred"], old[p["id"]]["reply"]) for p in new if p["id"] in old)}
     return v
+
+
+def low(t):
+    return t[:1].lower() + t[1:]
 
 
 def lookup(v, path):
