@@ -90,7 +90,7 @@ def chart(board, path):
     panels = [("Sorted into the right pile", "category_accuracy", "% of test emails, higher is better", "%"),
               ("Drafts ready to send", "ready_to_send", "% judged 4-5 and passing the rule check", "%"),
               ("Claims missed", "claims_missed", f"of {board[systems[0]]['claims']} claim emails, lower is better", ""),
-              ("Seconds per email", "median_seconds", "median, model already loaded, lower is better", "s")]
+              ("Seconds per email", "median_seconds", "median, model loaded (cloud: through Claude Code)", "s")]
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10.5})
     fig, axes = plt.subplots(1, 4, figsize=(15, 4.6), dpi=200)
     for ax, (title, key, sub, unit) in zip(axes, panels):
@@ -105,6 +105,9 @@ def chart(board, path):
                         f"{v:g}{'%' if unit == '%' else (' s' if unit == 's' else '')}", ha="center", va="bottom",
                         fontsize=11, fontweight="bold", color="#191919")
         ax.set_ylim(0, top)
+        if unit == "":
+            from matplotlib.ticker import MaxNLocator
+            ax.yaxis.set_major_locator(MaxNLocator(integer=True))
         ax.set_xticks(list(xs), [LABELS[s].replace(" local model", "\nlocal model").replace(" model", "\nmodel", 1)
                                  if s == "cloud" else LABELS[s].replace(" local model", "\nlocal model")
                                  for s in systems], fontsize=8.5, color="#444")

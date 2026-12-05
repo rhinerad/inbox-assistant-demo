@@ -35,6 +35,22 @@ def values():
     split["situations"] = sum(len(x) for x in scenarios.SCENARIOS.values()) + len(scenarios.INJECTIONS)
     v["data"] = split
     v["table"] = (config.RESULTS / "scoreboard.md").read_text(encoding="utf-8").strip()
+    p = config.RESULTS / "run_checks.json"
+    checks = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    runs = {k: c for k, c in checks.items() if not k.startswith("repeat_")}
+    if runs:
+        clean = [k for k, c in runs.items() if c.get("clean")]
+        v["checks_summary"] = (f"all {len(runs)} were clean" if len(clean) == len(runs)
+                               else f"clean: {', '.join(clean) or 'none'}; NOT clean: "
+                                    f"{', '.join(k for k in runs if k not in clean)}")
+        v["checks_samples"] = sum(c.get("watch_samples", 0) for c in runs.values())
+    v["checks"] = checks
+    old_p, new_p = config.RESULTS / "discarded" / "predictions-lora.jsonl", config.RESULTS / "predictions-lora.jsonl"
+    if old_p.exists() and new_p.exists():
+        old = {json.loads(x)["id"]: json.loads(x) for x in open(old_p, encoding="utf-8")}
+        new = [json.loads(x) for x in open(new_p, encoding="utf-8")]
+        v["discarded"] = {"emails": len(new), "lora_changed": sum(
+            (p["pred"], p["reply"]) != (old[p["id"]]["pred"], old[p["id"]]["reply"]) for p in new if p["id"] in old)}
     return v
 
 
