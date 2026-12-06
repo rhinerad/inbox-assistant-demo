@@ -9,6 +9,8 @@ Open http://127.0.0.1:8025 to watch, or point a mail client (Thunderbird) at the
 port 1144, no encryption (that port is already logged in, for local demos only). Ctrl+C stops it all.
 """
 import argparse
+import email
+import email.utils
 import json
 import shutil
 import socket
@@ -41,7 +43,10 @@ def wait_port(port, timeout=20):
 def feed(files, gap, to):
     time.sleep(3)
     for f in files:
-        deliver.drop(Path(f).read_bytes(), STORE)
+        msg = email.message_from_bytes(Path(f).read_bytes())
+        del msg["Date"]
+        msg["Date"] = email.utils.formatdate(localtime=True)   # the sample mail arrives now
+        deliver.drop(msg.as_bytes(), STORE)
         print(f"{audit.now()}  (new mail arrived: {Path(f).stem})", flush=True)
         time.sleep(gap)
 

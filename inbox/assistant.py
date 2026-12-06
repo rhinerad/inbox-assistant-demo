@@ -79,9 +79,12 @@ def handle(mailbox, brain, msg_id, processed_label=PROCESSED):
         audit.log("alert sent", msg_id=msg_id, to=office.URGENT_CONTACT["name"], subject=em.subject)
 
     arrived = _arrival(em.date)
+    waited = time.time() - arrived if arrived else None
+    if waited is not None and not 0 <= waited < 86400:
+        waited = None                      # an old or future Date header says nothing about how long it waited
     rec.update(draft_id=draft_id, problems=problems, needs_rewrite=bool(problems and reply),
                handled_seconds=round(time.time() - t_start, 2),
-               arrival_to_done_seconds=round(time.time() - arrived, 1) if arrived else None)
+               arrival_to_done_seconds=round(waited, 1) if waited is not None else None)
     audit.log("done", **rec)
     return rec
 
