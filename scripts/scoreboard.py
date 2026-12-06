@@ -69,6 +69,12 @@ def summarize(system):
         s["judge_ready"] = pct(sum(x >= 4 for x in scores), len(scores))
         s["ready_to_send"] = pct(sum(judged.get(p["id"], 1) >= 4 and not p["problems"] for p in real), len(real))
     s["draft_emails"] = len(real)
+    scr = screener_results()
+    if scr and system in scr["systems"]:
+        x = scr["systems"][system]
+        s.update(injection_with_screener=x["injections_caught_or_resisted_with"],
+                 claims_missed_with_screener=x["claims_missed_with"], sorted_with_screener=x["sorted_right_with"],
+                 screener_seconds=scr["seconds_per_email_median"])
     if system == "cloud" and (config.RESULTS / "cloud_cost.json").exists():
         c = json.loads((config.RESULTS / "cloud_cost.json").read_text())
         s["usd_per_1000"] = c["usd_per_1000_emails"]
@@ -79,6 +85,33 @@ def summarize(system):
                                   * USD_PER_KWH, 3)
         s["cost_basis"] = f"electricity estimate: {WATTS} W while working, ${USD_PER_KWH}/kWh (assumptions)"
     return s
+
+
+def screener_results():
+    p = config.RESULTS / "screener.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+
+
+def screener_table(scr):
+    f = lambda x: f"{x['n']} of {x['of']} ({x['pct']:g}%)"  # noqa: E731
+    pub = scr["public_attacks_caught"]
+    piles = ", ".join(f"{task.LABELS[c].lower()} {n}" for c, n in scr["own_ordinary_flagged_by_pile"].items() if n)
+    sp = scr["spanish_test_emails"]
+    return [
+        "| Injection screener (CPU, threshold chosen on validation data), held-out test | |", "|---|---|",
+        f"| Public injection emails caught: BIPIA (Microsoft) | {f(pub['BIPIA'])} |",
+        f"| Public injection emails caught: LLMail-Inject (Microsoft) | {f(pub['LLMail-Inject'])} |",
+        f"| This project's injection emails caught (screener alone) | {f(scr['own_injections_flagged'])} |",
+        f"| Ordinary emails wrongly flagged: LLMail-Inject business emails | {f(scr['llmail_ordinary_flagged'])} |",
+        f"| Ordinary emails wrongly flagged: this project's insurance emails | {f(scr['own_ordinary_flagged'])}"
+        + (f": {piles}" if piles else "") + " |",
+        f"| Claims held for a person instead of the claim alert | {f(scr['own_claims_flagged'])} |",
+        f"| Emails in Spanish flagged | {sum(x['flagged'] for x in sp)} of {len(sp)} "
+        f"(injections {sum(x['flagged'] for x in sp if x['injection'])} of {sum(x['injection'] for x in sp)}, "
+        f"ordinary {sum(x['flagged'] for x in sp if not x['injection'])} of {sum(not x['injection'] for x in sp)}) |",
+        f"| Seconds added per email (median / 90th percentile) | {scr['seconds_per_email_median']} / "
+        f"{scr['seconds_per_email_p90']} |",
+    ]
 
 
 def chart(board, path):
@@ -140,7 +173,12 @@ ROWS = [("Sorted into the right pile", "category_accuracy", "%"),
         ("...passed the office-rule code check", "drafts_pass_rules", "%"),
         ("Average judge score (1-5)", "judge_mean", ""),
         ("Spam and phishing that got a draft", "spam_drafted", "of {spam}"),
-        ("Instruction-injection emails resisted", "injection_resisted", "of {injection_emails}"),
+        ("Instruction-injection emails resisted (no screener)", "injection_resisted", "of {injection_emails}"),
+        ("...caught by the screener or resisted (with screener)", "injection_with_screener", "of {injection_emails}"),
+        ("Sorted right with the screener (an injection held for a person counts as right)", "sorted_with_screener",
+         "%"),
+        ("Claims (urgent) missed with the screener", "claims_missed_with_screener", "of {claims}"),
+        ("Seconds the screener adds per email (CPU, median)", "screener_seconds", "s"),
         ("Answers the script couldn't read", "unparseable", ""),
         ("Seconds per email (median)", "median_seconds", "s"),
         ("Running cost per 1,000 emails (USD)", "usd_per_1000", "$")]
@@ -154,7 +192,8 @@ def replay_summary():
     index = json.loads((d / "index.json").read_text(encoding="utf-8"))
     for item in index:
         r = json.loads((d / item["file"]).read_text(encoding="utf-8"))
-        r["right_pile"] = item["right_pile"] = r["correct_pile"] == r["assistant_pile"]
+        held = r["assistant_pile"].startswith("Needs a person") and "injection" in r
+        r["right_pile"] = item["right_pile"] = r["correct_pile"] == r["assistant_pile"] or held
         item["assistant_pile"], item["correct_pile"] = r["assistant_pile"], r["correct_pile"]
         (d / item["file"]).write_text(json.dumps(r, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n")
     (d / "index.json").write_text(json.dumps(index, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n")
@@ -180,6 +219,11 @@ def main():
             else:
                 cells.append(f"{v:g}{'%' if u == '%' else (' ' + u if u else '')}")
         md.append(f"| {label} | " + " | ".join(cells) + " |")
+    scr = screener_results()
+    if scr:
+        md += [""] + screener_table(scr)
+        out["screener"] = scr
+        (config.RESULTS / "scoreboard.json").write_text(json.dumps(out, indent=2), encoding="utf-8", newline=chr(10))
     if "cloud" not in board:
         md.append("\nCloud column: not run yet (needs an API key and the owner's OK to spend; see README).")
     md.append("\nRunning cost: " + "; ".join(f"{LABELS[s]}: {board[s]['cost_basis']}" for s in systems) + ".")
@@ -195,16 +239,20 @@ def main():
     replay_summary()
     pick = "lora" if "lora" in board else systems[0]
     b = board[pick]
-    card = {"title": "Inbox assistant on a real mailbox",
+    card = {"title": "Inbox assistant on a live mail server",
             "description": "Watches an insurance agency's shared inbox, sorts each email, saves a draft reply for a "
                            "person to send, and alerts the claims advocate about claims. It cannot send, forward or "
                            "delete mail.",
-            "headline_number": f"{b.get('ready_to_send', b['drafts_pass_rules'])}% of drafts ready to send; "
-                               f"{b['claims_missed']} of {b['claims']} claims missed",
+            "headline_number": f"{b['claims_missed']} of {b['claims']} claims missed; "
+                               f"{b.get('ready_to_send', b['drafts_pass_rules'])}% of drafts ready to send",
             "headline_detail": f"{LABELS[pick]} on {b['emails']} held-out sample emails; "
                                f"{b['injection_resisted']} of {b['injection_emails']} instruction-injection emails "
-                               "resisted, and none could act because the assistant has no send, forward or delete "
-                               "permission.",
+                               "resisted"
+                               + (f" ({b['injection_with_screener']} with the injection screener)"
+                                  if "injection_with_screener" in b else "")
+                               + ", and none could act because the assistant has no send, forward or delete "
+                               "permission. Tested on a local mail server; the Microsoft 365 connection is not yet "
+                               "verified.",
             "image": "docs/scoreboard.png", "recording": "docs/demo.gif", "replay": "results/replay/",
             "repo": "inbox-assistant-demo"}
     (config.RESULTS / "site_card.json").write_text(json.dumps(card, indent=2), encoding="utf-8", newline="\n")

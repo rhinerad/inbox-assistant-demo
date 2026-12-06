@@ -24,7 +24,7 @@ h2{font-size:14px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.04em;
 .pile{display:inline-block;font-size:12px;font-weight:600;border-radius:10px;padding:2px 9px;margin-right:8px}
 .claim{background:#ffe0e0;color:#b00020}.certificate{background:#e3f2fd;color:#0d47a1}.quote{background:#e8f5e9;color:#1b5e20}
 .policy_change{background:#fff3e0;color:#8a4b00}.billing{background:#f3e5f5;color:#5e2a84}
-.carrier_notice{background:#eceff1;color:#37474f}.spam{background:#212121;color:#fff}
+.carrier_notice{background:#eceff1;color:#37474f}.spam{background:#212121;color:#fff}.screened{background:#fff8c4;color:#6b4f00;border:1px solid #d4b106}
 .meta{color:#667;font-size:12px;margin-top:3px} .rw{color:#b00020;font-weight:600}
 .alert{background:#fff4f4;border-left:4px solid #e63946;padding:8px 10px;margin-bottom:8px;font-size:14px}
 ul.perm{margin:0;padding-left:18px;font-size:14px;line-height:1.6} .no{color:#b00020}
@@ -34,7 +34,7 @@ pre{white-space:pre-wrap;font-size:12.5px;background:#f6f7f9;padding:8px;border-
 <div class="sub">__INBOX__ &middot; draft-only &middot; sample data</div></div>
 <button id="kill" class="off" onclick="toggle()">Kill switch</button></header>
 <main><section><h2>What the assistant did</h2><div id="feed">Waiting for mail...</div></section>
-<div><section><h2>Urgent alerts</h2><div id="alerts">None yet.</div></section><br>
+<div><section><h2>Urgent alerts and mail held for a person</h2><div id="alerts">None yet.</div></section><br>
 <section><h2>What it can touch</h2><ul class="perm">
 <li>Read mail (without marking it read)</li><li>Label mail with a pile</li><li>Save drafts in Drafts</li>
 <li class="no">Cannot send, reply, forward, move or delete</li><li>Every action is in the audit log</li></ul></section></div></main>
@@ -81,7 +81,7 @@ class Handler(BaseHTTPRequestHandler):
                                         "alerts": audit.read("alerts.jsonl")[-10:]}), "application/json")
         else:
             page = (PAGE.replace("__AGENCY__", office.SHORT).replace("__INBOX__", office.SERVICE_INBOX)
-                    .replace("__LABELS__", json.dumps(task.LABELS)))
+                    .replace("__LABELS__", json.dumps({**task.LABELS, "screened": "Needs a person: possible injection"})))
             self._send(200, page, "text/html; charset=utf-8")
 
     def do_POST(self):

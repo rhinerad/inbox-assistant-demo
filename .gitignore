@@ -13,3 +13,5 @@ logs/
 .mailstore/
 .assistant/
 data/.cache/
+# the injection screener model, downloaded by scripts/get_screener.py (never committed)
+models/

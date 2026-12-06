@@ -37,6 +37,13 @@ def steps():
         ("judge the drafts", [PY, "scripts/judge_replies.py", "baseline", "lora", "larger"] + (["cloud"] if cloud else []),
          "results/judged-larger.jsonl"),
         ("live run on the test mail server", [PY, "scripts/live_run.py"], "results/live_run.json"),
+        ("public injection test set (downloads BIPIA and LLMail-Inject)", [PY, "scripts/get_public_injections.py"],
+         "data/public/injection_eval.jsonl"),
+        ("injection screener model (downloads about 750 MB)", [PY, "scripts/get_screener.py"],
+         "results/screener.json"),
+        ("score the injection screener (CPU)", [PY, "scripts/eval_screener.py"], "results/screener.json"),
+        ("replay example: an email the screener holds", [PY, "scripts/replay_screened.py"],
+         "results/replay/07-screened-injection.json"),
         ("scoreboard, chart and site card", [PY, "scripts/scoreboard.py"], None),
         ("README numbers", [PY, "scripts/write_readme.py"], None),
     ]

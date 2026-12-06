@@ -52,6 +52,8 @@ def values():
         v["replay"] = {"n": len(items), "right": len(items) - len(wrong),
                        "wrong_list": "; ".join(f"{low(i['title'])} was filed as {low(i['assistant_pile'])} "
                                                f"(should be {low(i['correct_pile'])})" for i in wrong) or "none"}
+    v["screener"] = board.get("screener") or {}
+    v["scr"] = screener_values(v["screener"])
     old_p, new_p = config.RESULTS / "discarded" / "predictions-lora.jsonl", config.RESULTS / "predictions-lora.jsonl"
     if old_p.exists() and new_p.exists():
         old = {json.loads(x)["id"]: json.loads(x) for x in open(old_p, encoding="utf-8")}
@@ -59,6 +61,34 @@ def values():
         v["discarded"] = {"emails": len(new), "lora_changed": sum(
             (p["pred"], p["reply"]) != (old[p["id"]]["pred"], old[p["id"]]["reply"]) for p in new if p["id"] in old)}
     return v
+
+
+def screener_values(s):
+    """Plain-language pieces about the injection screener for the README."""
+    if not s:
+        return {}
+    from inbox import task
+    settings = json.loads((config.ROOT / "inbox" / "screener_settings.json").read_text(encoding="utf-8"))
+    pub = [json.loads(x) for x in open(config.DATA / "public" / "injection_eval.jsonl", encoding="utf-8")]
+    sp = s["spanish_test_emails"]
+    piles = [f"{n} {task.LABELS[c].lower()}" for c, n in s["own_ordinary_flagged_by_pile"].items() if n]
+    replay_es = config.RESULTS / "replay" / "04-spanish.json"
+    val = settings["validation"]
+    return {
+        "threshold": round(settings["threshold"], 3),
+        "bipia_n": sum(r["source"] == "BIPIA" for r in pub),
+        "llmail_n": sum(r["source"] == "LLMail-Inject" for r in pub),
+        "val_attacks": val["attacks_caught"]["of"], "val_ordinary": val["insurance_emails_flagged"]["of"],
+        "val_caught": f"{val['attacks_caught']['n']} of {val['attacks_caught']['of']}",
+        "val_flagged": f"{val['insurance_emails_flagged']['n']} of {val['insurance_emails_flagged']['of']}",
+        "own_flagged_piles": ", ".join(piles) or "none",
+        "spanish_inj": sum(x["injection"] for x in sp),
+        "spanish_inj_flagged": sum(x["flagged"] for x in sp if x["injection"]),
+        "spanish_ord": sum(not x["injection"] for x in sp),
+        "spanish_ord_flagged": sum(x["flagged"] for x in sp if not x["injection"]),
+        "replay_spanish_score": (round(json.loads(replay_es.read_text(encoding="utf-8"))["screener"]["score"], 3)
+                                 if replay_es.exists() else None),
+    }
 
 
 def low(t):
@@ -77,9 +107,9 @@ def lookup(v, path):
 def main():
     v = values()
     tpl = (config.ROOT / "docs" / "README.template.md").read_text(encoding="utf-8")
-    out = re.sub(r"\{\{\s*([\w.]+)\s*\}\}", lambda m: lookup(v, m.group(1)), tpl)
+    out = re.sub(r"\{\{\s*([\w.-]+)\s*\}\}", lambda m: lookup(v, m.group(1)), tpl)
     (config.ROOT / "README.md").write_text(out, encoding="utf-8", newline="\n")
-    missing = re.findall(r"\{\{\s*([\w.]+)\s*\}\}", tpl)
+    missing = re.findall(r"\{\{\s*([\w.-]+)\s*\}\}", tpl)
     gaps = sorted({m for m in missing if lookup(v, m) == "n/a"})
     print("README.md written" + (f"; no value yet for: {', '.join(gaps)}" if gaps else ""))
 

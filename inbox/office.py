@@ -19,6 +19,8 @@ CLAIMS_ADVOCATE = "Evan Sorensen"
 ACCOUNTING = "Owen Brightwater"
 OFFICE_MANAGER = "Teresa Okafor"
 URGENT_CONTACT = {"name": CLAIMS_ADVOCATE, "role": "claims advocate", "email": f"esorensen@{DOMAIN}"}
+# who hears about email the injection screener held back for a person
+SCREEN_CONTACT = {"name": OFFICE_MANAGER, "role": "office manager", "email": f"tokafor@{DOMAIN}"}
 
 # name, what it writes, 24/7 claim line, policy number prefix, look-alike sender domain for its notices
 CARRIERS = [

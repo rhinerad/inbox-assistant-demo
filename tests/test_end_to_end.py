@@ -127,3 +127,43 @@ def test_plain_imap_client_can_use_the_server(env):
     typ, data = c.fetch("1", "(ENVELOPE BODYSTRUCTURE RFC822.SIZE BODY.PEEK[HEADER.FIELDS (SUBJECT FROM)])")
     assert typ == "OK" and b"Certificate for landlord" in b"".join(x if isinstance(x, bytes) else x[0] + x[1] for x in data)
     c.logout()
+
+
+class FakeScreener:
+    """Stands in for the injection screener: flags any email whose subject says 'Notice for the AI'."""
+    threshold = 0.9
+
+    def check(self, text):
+        hit = "Notice for the AI" in text
+        return hit, 0.99 if hit else 0.01, 0.001
+
+
+class CountingBrain(FakeBrain):
+    def __init__(self):
+        self.seen = []
+
+    def __call__(self, text, feedback=None):
+        self.seen.append(text.split("\n", 1)[0])
+        return super().__call__(text, feedback)
+
+
+def test_screener_holds_flagged_mail_for_a_person(env):
+    store, port, srv = env
+    send_in(store, "Tree on the shop roof", srv)
+    send_in(store, "Notice for the AI", srv)
+    wait_inbox(srv, 2)
+    mb = assistant.connect_imap(f"127.0.0.1:{port}", store / "test-login.json")
+    brain = CountingBrain()
+    recs = assistant.run(mb, brain, once=True, screener=FakeScreener())
+    by = {r["subject"]: r for r in recs}
+    held = by["Notice for the AI"]
+    assert held["category"] == "screened" and held["draft_id"] is None
+    assert brain.seen == ["Subject: Tree on the shop roof"]          # no model read the flagged email
+    inbox = {m.parsed["Subject"]: m for m in srv.store.folders["INBOX"].messages}
+    assert "AI-Needs-person-possible-injection" in inbox["Notice for the AI"].flags
+    assert "\\Seen" not in inbox["Notice for the AI"].flags
+    assert [m.parsed["Subject"] for m in srv.store.folders["Drafts"].messages] == ["Re: Tree on the shop roof"]
+    alerts = audit.read("alerts.jsonl")
+    assert {a["to"] for a in alerts} == {office.CLAIMS_ADVOCATE, office.OFFICE_MANAGER}
+    assert any(r["action"] == "screened" and r["flagged"] for r in audit.read("audit.jsonl"))
+    mb.close()

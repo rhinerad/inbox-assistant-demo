@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
-from inbox import assistant, audit, config, dashboard  # noqa: E402
+from inbox import assistant, audit, config, dashboard, screener  # noqa: E402
 from inbox.brain import OllamaBrain, pick_local_model  # noqa: E402
 from testserver import deliver  # noqa: E402
 
@@ -56,6 +56,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--fresh", action="store_true")
     ap.add_argument("--no-demo", action="store_true")
+    ap.add_argument("--no-screener", action="store_true", help="skip the injection screener (CPU classifier)")
     ap.add_argument("--gap", type=float, default=8.0, help="seconds between demo emails")
     ap.add_argument("--model")
     ap.add_argument("--port", type=int, default=1143)
@@ -79,10 +80,13 @@ def main():
         mailbox = assistant.connect_imap(f"127.0.0.1:{a.port}", STORE / "test-login.json")
         model = pick_local_model(a.model)
         brain = OllamaBrain(model)
+        scr = None if a.no_screener else screener.load()
         print(f"\nTest mail server: 127.0.0.1:{a.port} (login in .mailstore/test-login.json)\n"
               f"Mail client port: 127.0.0.1:{a.client_port} (IMAP, no encryption, already logged in; local demo only)\n"
               f"Status page:      http://127.0.0.1:{a.web_port}\n"
               f"Model:            {model} (local, through Ollama)\n"
+              f"Injection screen: "
+              f"{'on (CPU), threshold ' + str(round(scr.threshold, 3)) if scr else 'off (install: python scripts/get_screener.py)'}\n"
               f"Draft-only: the assistant can read, label and save drafts. It cannot send, forward or delete.\n"
               f"Kill switch:      python -m inbox.killswitch on   (or the button on the status page)\n", flush=True)
         brain.warm_up()
@@ -91,7 +95,7 @@ def main():
             threading.Thread(target=feed, args=(files, a.gap, login["user"]), daemon=True).start()
             if a.stop_after is None and not files:
                 print("examples/inbox/ is empty; deliver mail with: python -m testserver.deliver <file.eml>")
-        assistant.run(mailbox, brain, poll=1.0, stop_after=a.stop_after)
+        assistant.run(mailbox, brain, poll=1.0, stop_after=a.stop_after, screener=scr)
         mailbox.close()
     finally:
         server.terminate()

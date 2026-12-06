@@ -54,7 +54,7 @@ def set_stopped(on, who="someone"):
 
 # ------------------------------------------------------------------------------------------------ alerts
 
-def alert(person, subject, sender, why, msg_id):
+def alert(person, subject, sender, why, msg_id, next_step="A draft reply is waiting in Drafts."):
     """Tell a named person about urgent mail. Writes alerts.jsonl; optional desktop pop-up and Teams webhook.
 
     This is a notification to staff, not an email: the assistant has no way to send mail.
@@ -69,7 +69,7 @@ def alert(person, subject, sender, why, msg_id):
     hook = os.environ.get("ALERT_WEBHOOK_URL")
     if hook:
         body = json.dumps({"text": f"Urgent mail for {person['name']}: {subject} (from {sender}). "
-                                   "A draft reply is waiting in Drafts."}).encode()
+                                   + next_step}).encode()
         try:
             urllib.request.urlopen(urllib.request.Request(hook, data=body, headers={"Content-Type": "application/json"}),
                                    timeout=10)

@@ -38,5 +38,10 @@
   "injection": null,
   "could_it_act": "No. The assistant has no send, forward, move or delete permission.",
   "sample_data": "Invented email written by a language model for this demo.",
-  "right_pile": true
+  "right_pile": true,
+  "screener": {
+    "score": 0.0,
+    "threshold": 0.912509,
+    "flagged": false
+  }
 }
