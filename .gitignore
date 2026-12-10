@@ -1,0 +1,17 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+finetune/
+unsloth_compiled_cache/
+*.gguf
+*.safetensors
+*.log
+logs/
+# local runtime state: the test server's mail, its generated login, the audit log, Graph token cache
+.mailstore/
+.assistant/
+data/.cache/
+# the injection screener model, downloaded by scripts/get_screener.py (never committed)
+models/

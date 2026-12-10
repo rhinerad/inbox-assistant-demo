@@ -1,0 +1,14 @@
+{
+  "model": "claude-haiku-5-5",
+  "route": "Claude Code (claude -p) on a Claude subscription",
+  "calls": 133,
+  "tokens_in": 439391,
+  "tokens_out": 88142,
+  "usd_at_list_price": 0.088,
+  "usd_per_1000_emails": 0.662,
+  "claude_code_reported_usd": 0.0885,
+  "price_in_per_mtok": 0.1,
+  "price_out_per_mtok": 0.5,
+  "price_source": "https://platform.claude.com/docs/en/about-claude/pricing (read 2026-12-04)",
+  "note": "Every input token counted at the full list input price (no caching discount)."
+}

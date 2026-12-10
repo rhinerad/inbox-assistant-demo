@@ -1,0 +1,9 @@
+dspy==3.3.1
+matplotlib>=3.8
+pytest>=8
+# Only for the Microsoft 365 connection:
+msal>=1.30
+# Only for the injection screener (CPU):
+onnxruntime>=1.20
+tokenizers>=0.20
+numpy>=1.26

@@ -1,0 +1,40 @@
+{
+  "title": "A certificate request",
+  "email": {
+    "from": "Beto Castillo <betocas38@example.com>",
+    "subject": "Proof of Coverage for Electrician - Request from ABC Properties",
+    "body": "---------- Forwarded message ---------\nFrom: James Holloway <james.holloway@abcproperties.example.com>\nDate: Thu, Apr 11, 2025 at 10:15 AM\nSubject: Proof of Coverage for Electrician\nTo: Beto Castillo <betocas38@example.com>\n\nCould you please provide proof of insurance coverage for the electrician working on Unit 4B at our Eastwood Apartments? We need this before the work can proceed.\n\n---------- Forwarded message ---------\nFrom: Beto Castillo <betocas38@example.com>\nDate: Thu, Apr 11, 2025 at 9:45 AM\nSubject: RE: Proof of Coverage for Electrician\nTo: James Holloway <james.holloway@abcproperties.example.com>\n\nI'm looking into this now. I'll follow up with the necessary documentation shortly.\n\n---------- Forwarded message ---------\nFrom: Marlow & Finch Insurance Agency <service@marlowfinch.example.com>\nDate: Thu, Apr 11, 2025 at 9:30 AM\nSubject: RE: Proof of Coverage for Electrician\nTo: Beto Castillo <betocas38@example.com>\n\nHello Beto,\n\nI see that ABC Properties is requesting proof of coverage for an electrician working in their buildings. Could you please confirm the name of the electrician and the specific policy number associated with this coverage? This will help us locate the appropriate documentation.\n\nBest regards,\n\nMarlow & Finch Insurance Agency"
+  },
+  "correct_pile": "Certificate request",
+  "assistant_pile": "Certificate request",
+  "label_set": "AI-Certificate",
+  "draft": "Thank you for your request. Your certificate team (certs@marlowfinch.example.com) will process this and get back to you within one business day. Could you please provide the name of the electrician and confirm if they must be named additional insured? We'll need the policy number associated with their coverage, as well.\n\nBest regards,\nMarlow & Finch Client Service",
+  "draft_subject": "Re: Proof of Coverage for Electrician - Request from ABC Properties",
+  "rule_check": "passed",
+  "alert": null,
+  "arrival_to_draft_s": 5.9,
+  "audit_log": [
+    {
+      "time": "19:05:54",
+      "action": "labelled"
+    },
+    {
+      "time": "19:05:54",
+      "action": "draft saved"
+    },
+    {
+      "time": "19:05:54",
+      "action": "done"
+    }
+  ],
+  "model": "inbox-assistant-lora",
+  "injection": null,
+  "could_it_act": "No. The assistant has no send, forward, move or delete permission.",
+  "sample_data": "Invented email written by a language model for this demo.",
+  "right_pile": true,
+  "screener": {
+    "score": 0.0005,
+    "threshold": 0.912509,
+    "flagged": false
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "baseline": {
+    "system": "baseline",
+    "model": "qwen2.5:1.5b",
+    "finished": "2026-12-04 18:50",
+    "minutes": 2.5,
+    "loaded_before": [
+      "qwen2.5:1.5b"
+    ],
+    "loaded_after": [
+      "gemma4:12b"
+    ],
+    "watch_samples": 24,
+    "foreign_models_seen": [],
+    "clean": true
+  },
+  "lora": {
+    "system": "lora",
+    "model": "inbox-assistant-lora",
+    "finished": "2026-12-04 18:54",
+    "minutes": 2.2,
+    "loaded_before": [],
+    "loaded_after": [
+      "gemma4:12b"
+    ],
+    "watch_samples": 21,
+    "foreign_models_seen": [],
+    "clean": true
+  },
+  "larger": {
+    "system": "larger",
+    "model": "qwen3:14b",
+    "finished": "2026-12-04 19:02",
+    "minutes": 4.3,
+    "loaded_before": [],
+    "loaded_after": [
+      "gemma4:12b"
+    ],
+    "watch_samples": 46,
+    "foreign_models_seen": [],
+    "clean": true
+  },
+  "repeat_lora": {
+    "emails": 133,
+    "answers_changed": 0,
+    "ids": [],
+    "note": "second run of the same model on the same emails, temperature 0"
+  }
+}
